@@ -1,0 +1,10 @@
+#!/bin/sh
+
+if [ "$1" = "configure" ] || [ "$1" = "upgrade" ]; then
+    # Встановлюємо Python залежності з requirements.txt
+    REQUIREMENTS_FILE="/usr/lib/python3/dist-packages/requirements.txt"
+    if [ -f "$REQUIREMENTS_FILE" ]; then
+        pip3 install -r "$REQUIREMENTS_FILE" --quiet 2>/dev/null || true
+    fi
+fi
+exit 0

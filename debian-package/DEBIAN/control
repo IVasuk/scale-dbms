@@ -1,0 +1,10 @@
+Package: scale-dbms
+Version: 1.0.68
+Architecture: all
+Maintainer: Developer <vasuk.mobile@gmail.com>
+Depends: python3 (>= 3.10), python3-peewee, python3-psycopg2
+Section: utils
+Priority: optional
+Description: Scale database management library for PostgreSQL.
+ A Python library providing Peewee models, schema management and logical
+ replication helpers for the SCALE system.

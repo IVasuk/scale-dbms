@@ -1,0 +1,89 @@
+!/bin/sh
+set -e
+
+# Подключаем debconf
+. /usr/share/debconf/confmodule
+
+# Поддержка кнопки "Назад"
+db_capb backup
+
+CONF_FILE="/etc/default/scale-registrator"
+
+# Старые значения из существующего конфига для автоподстановки в меню
+OLD_SC_DATABASE=""
+OLD_SC_USER=""
+OLD_SC_PASSWORD=""
+OLD_SC_HOST=""
+OLD_SC_PORT=""
+
+if [ -f "$CONF_FILE" ]; then
+    OLD_SC_DATABASE=$(grep -E "^SC_DATABASE=" "$CONF_FILE" | cut -d= -f2- | tr -d '"')
+    OLD_SC_USER=$(grep -E "^SC_USER=" "$CONF_FILE" | cut -d= -f2- | tr -d '"')
+    OLD_SC_PASSWORD=$(grep -E "^SC_PASSWORD=" "$CONF_FILE" | cut -d= -f2- | tr -d '"')
+    OLD_SC_HOST=$(grep -E "^SC_HOST=" "$CONF_FILE" | cut -d= -f2- | tr -d '"')
+    OLD_SC_PORT=$(grep -E "^SC_PORT=" "$CONF_FILE" | cut -d= -f2- | tr -d '"')
+
+    [ -n "$OLD_SC_DATABASE" ] && db_set scale-registrator/database "$OLD_SC_DATABASE" || true
+    [ -n "$OLD_SC_USER" ] && db_set scale-registrator/user "$OLD_SC_USER" || true
+    [ -n "$OLD_PASSWORD" ] && db_set scale-registrator/password "$OLD_SC_PASSWORD" || true
+    [ -n "$OLD_HOST" ] && db_set scale-registrator/host "$OLD_SC_HOST" || true
+    [ -n "$OLD_PORT" ] && db_set scale-registrator/port "$OLD_SC_PORT" || true
+fi
+
+STATE=1
+while [ "$STATE" -ge 1 ] && [ "$STATE" -le 5 ]; do
+    case "$STATE" in
+        1)
+            db_input high scale-registrator/database || true
+            if db_go; then
+                db_get scale-registrator/database
+                [ -n "$RET" ] && STATE=2 || { db_input high scale-registrator/empty_error || true; db_go || true; }
+            else
+                exit 1
+            fi
+            ;;
+        2)
+            db_input high scale-registrator/user || true
+            if db_go; then
+                db_get scale-registrator/user
+                [ -n "$RET" ] && STATE=3 || { db_input high scale-registrator/empty_error || true; db_go || true; }
+            else
+                STATE=1
+            fi
+            ;;
+        3)
+            db_input high scale-registrator/password || true
+            if db_go; then
+                db_get scale-registrator/password
+                [ -n "$RET" ] && STATE=4 || { db_input high scale-registrator/empty_error || true; db_go || true; }
+            else
+                STATE=2
+            fi
+            ;;
+        4)
+            db_input high scale-registrator/host || true
+            if db_go; then
+                db_get scale-registrator/host
+                [ -n "$RET" ] && STATE=5 || { db_input high scale-registrator/empty_error || true; db_go || true; }
+            else
+                STATE=3
+            fi
+            ;;
+        5)
+            db_input high scale-registrator/port || true
+            if db_go; then
+                db_get scale-registrator/port
+                [ -n "$RET" ] && STATE=6 || { db_input high scale-registrator/empty_error || true; db_go || true; }
+            else
+                STATE=4
+            fi
+            ;;
+    esac
+done
+
+if [ "$STATE" -ne 6 ]; then
+    exit 1
+fi
+
+exit 0
+
